@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Population Census Dashboard</title>
+    <!-- Link to Chart.js CDN for creating charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Basic reset and body styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            text-align: center;
+            padding: 20px;
+            background-color: #e9ecef;
+            border-radius: 8px;
+            margin: 10px;
+            flex: 1;
+            min-width: 150px;
+        }
+        .stat h2 {
+            font-size: 2em;
+            color: #007bff;
+        }
+        .stat p {
+            font-size: 1.2em;
+        }
+        .controls {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        select {
+            padding: 10px;
+            font-size: 1em;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .charts {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+        }
+        .chart-container {
+            width: 45%;
+            margin: 20px 0;
+            min-width: 300px;
+        }
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .stats {
+                flex-direction: column;
+            }
+            .charts {
+                flex-direction: column;
+            }
+            .chart-container {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Population Census Dashboard</h1>
+        
+        <!-- Statistics section -->
+        <div class="stats">
+            <div class="stat">
+                <h2 id="total-pop">0</h2>
+                <p>Total Population</p>
+            </div>
+            <div class="stat">
+                <h2 id="male-pop">0</h2>
+                <p>Male Population</p>
+            </div>
+            <div class="stat">
+                <h2 id="female-pop">0</h2>
+                <p>Female Population</p>
+            </div>
+        </div>
+        
+        <!-- Controls section -->
+        <div class="controls">
+            <label for="state-select">Select State: </label>
+            <select id="state-select">
+                <option value="all">All States</option>
+            </select>
+        </div>
+        
+        <!-- Charts section -->
+        <div class="charts">
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dummy JSON data for population census
+        const censusData = {
+            "California": { total: 39538223, male: 19700000, female: 19838223 },
+            "Texas": { total: 29145505, male: 14500000, female: 14645505 },
+            "Florida": { total: 21538187, male: 10500000, female: 11038187 },
+            "New York": { total: 20201249, male: 9800000, female: 10401249 },
+            "Pennsylvania": { total: 13002700, male: 6300000, female: 6702700 }
+        };
+
+        // Calculate overall statistics
+        let totalPop = 0;
+        let totalMale = 0;
+        let totalFemale = 0;
+        const states = Object.keys(censusData);
+        const populations = [];
+        const males = [];
+        const females = [];
+
+        states.forEach(state => {
+            totalPop += censusData[state].total;
+            totalMale += censusData[state].male;
+            totalFemale += censusData[state].female;
+            populations.push(censusData[state].total);
+            males.push(censusData[state].male);
+            females.push(censusData[state].female);
+        });
+
+        // Update statistics display
+        document.getElementById('total-pop').textContent = totalPop.toLocaleString();
+        document.getElementById('male-pop').textContent = totalMale.toLocaleString();
+        document.getElementById('female-pop').textContent = totalFemale.toLocaleString();
+
+        // Populate state dropdown
+        const select = document.getElementById('state-select');
+        states.forEach(state => {
+            const option = document.createElement('option');
+            option.value = state;
+            option.textContent = state;
+            select.appendChild(option);
+        });
+
+        // Bar chart for population by state
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        const barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: states,
+                datasets: [{
+                    label: 'Population',
+                    data: populations,
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Pie chart for gender distribution (initially overall)
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        let pieChart = new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Male', 'Female'],
+                datasets: [{
+                    data: [totalMale, totalFemale],
+                    backgroundColor: ['rgba(54, 162, 235, 0.6)', 'rgba(255, 99, 132, 0.6)'],
+                    borderColor: ['rgba(54, 162, 235, 1)', 'rgba(255, 99, 132, 1)'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        });
+
+        // Event listener for state selection
+        select.addEventListener('change', function() {
+            const selectedState = this.value;
+            if (selectedState === 'all') {
+                // Show overall gender distribution
+                pieChart.data.datasets[0].data = [totalMale, totalFemale];
+                pieChart.update();
+            } else {
+                // Show gender distribution for selected state
+                const stateData = censusData[selectedState];
+                pieChart.data.datasets[0].data = [stateData.male, stateData.female];
+                pieChart.update();
+            }
+        });
+    </script>
+</body>
+</html>
